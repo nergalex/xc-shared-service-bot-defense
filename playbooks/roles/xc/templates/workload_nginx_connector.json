@@ -1,0 +1,288 @@
+{
+  "metadata": {
+    "name": "nginx-secure-access",
+    "namespace": "{{ extra_volterra_namespace }}",
+    "labels": {
+      "owner": "{{ extra_owner_email.split('@')[0] }}",
+      "project": "cloudbuilder"
+    },
+    "annotations": {
+      "ves.io/app": "nginx-secure-access",
+      "ves.io/workload-flavor": "nginx-secure-access"
+    },
+    "description": "NGINX workshop",
+    "disable": false
+  },
+  "spec": {
+    "service": {
+      "num_replicas": 4,
+      "containers": [
+        {
+          "name": "nginx-secure-access",
+          "image": {
+            "name": "{{ stats_acr_login_server }}/nginx-secure-access:{{ extra_build_name }}",
+            "container_registry": {
+              "tenant": "{{ extra_volterra.tenant.full }}",
+              "namespace": "shared",
+              "name": "{{ stats_acr_login_server  | replace('.', '-') }}"
+            },
+            "pull_policy": "IMAGE_PULL_POLICY_ALWAYS"
+          },
+          "init_container": false,
+          "liveness_check": {
+            "http_health_check": {
+              "path": "/livez",
+              "port": {
+                "num": 8081
+              },
+              "host_header": "check.local"
+            },
+            "initial_delay": 10,
+            "timeout": 5,
+            "interval": 10,
+            "healthy_threshold": 1,
+            "unhealthy_threshold": 3
+          },
+          "readiness_check": {
+            "http_health_check": {
+              "path": "/readyz",
+              "port": {
+                "num": 8081
+              },
+              "host_header": "check.local"
+            },
+            "initial_delay": 10,
+            "timeout": 5,
+            "interval": 10,
+            "healthy_threshold": 1,
+            "unhealthy_threshold": 3
+          },
+          "flavor": "CONTAINER_FLAVOR_TYPE_MEDIUM",
+          "command": [],
+          "args": []
+        }
+      ],
+      "configuration": {
+          "parameters":
+          [
+            {
+              "file": {
+                "name": "license.jwt",
+                "data": "string:///{{ lookup('file', 'nginx-license.jwt') | b64encode }}",
+                "volume_name": "license",
+                "mount": {
+                  "mode": "VOLUME_MOUNT_READ_ONLY",
+                  "mount_path": "/nginx/etc/nginx/license.jwt",
+                  "sub_path": "license.jwt"
+                }
+              }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_INSTANCE_GROUP",
+                    "value": "shared-service-secure-access"
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_TAGS",
+                    "value": "{{ extra_namespace }}"
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_SERVER_TOKEN",
+                    "value": "{{ NGINX_AGENT_SERVER_TOKEN }}"
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_SERVER_HOST",
+                    "value": "agent.connect.nginx.com."
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_TLS_ENABLE",
+                    "value": "true"
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_SERVER_GRPCPORT",
+                    "value": "443"
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "PATH",
+                    "value": "/nginx/usr/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_CONFIG_DIRS",
+                    "value": "/nginx/etc/nginx:/nginx/usr/share/nginx/modules"
+                }
+            },
+            {
+                "env_var":
+                {
+                    "name": "NGINX_AGENT_LOG_PATH",
+                    "value": "/nginx/var/log/nginx-agent/agent.log"
+                }
+            }
+          ]
+      },
+      "volumes": [
+        {
+          "name": "nginx-zones",
+          "empty_dir": {
+            "size_limit": 0.01,
+            "mount": {
+              "mode": "VOLUME_MOUNT_READ_WRITE",
+              "mount_path": "/nginx-zones"
+            }
+          }
+        },
+        {
+          "name": "nginx-tmp",
+          "empty_dir": {
+            "size_limit": 0.01,
+            "mount": {
+              "mode": "VOLUME_MOUNT_READ_WRITE",
+              "mount_path": "/nginx-tmp"
+            }
+          }
+        },
+        {
+          "name": "nginx-cache",
+          "empty_dir": {
+            "size_limit": 0.01,
+            "mount": {
+              "mode": "VOLUME_MOUNT_READ_WRITE",
+              "mount_path": "/nginx-cache"
+            }
+          }
+        },
+        {
+          "name": "nginx-state",
+          "empty_dir": {
+            "size_limit": 0.01,
+            "mount": {
+              "mode": "VOLUME_MOUNT_READ_WRITE",
+              "mount_path": "/nginx-state"
+            }
+          }
+        },
+        {
+          "name": "nginx",
+          "empty_dir": {
+            "size_limit": 0.01,
+            "mount": {
+              "mode": "VOLUME_MOUNT_READ_WRITE",
+              "mount_path": "/nginx/etc/nginx/"
+            }
+          }
+        }
+      ],
+      "deploy_options": {
+    {%- if extra_virtual_site == "CE" -%}
+        "deploy_ce_virtual_sites": {
+    {%- endif -%}
+    {%- if extra_virtual_site == "RE" -%}
+        "deploy_re_virtual_sites": {
+    {%- endif -%}
+          "virtual_site": [
+            {
+              "tenant": "{{ extra_volterra.tenant.full }}",
+              "namespace": "shared",
+              "name": "shared-services-secure-access-all",
+              "kind": "virtual_site"
+            }
+          ]
+        }
+      },
+      "advertise_options": {
+        "advertise_in_cluster": {
+          "multi_ports": {
+            "ports": [
+              {
+                "name": "http-oidc",
+                "info": {
+                  "port": 8000,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              },
+              {
+                "name": "http-jwt-validation",
+                "info": {
+                  "port": 8001,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              },
+              {
+                "name": "https-oidc",
+                "info": {
+                  "port": 4443,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              },
+              {
+                "name": "https-jwt-validation",
+                "info": {
+                  "port": 5443,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              },
+              {
+                "name": "http-nginx-api",
+                "info": {
+                  "port": 8080,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              },
+              {
+                "name": "http-nginx-healthcheck",
+                "info": {
+                  "port": 8081,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              },
+              {
+                "name": "http-nginx-agent-api",
+                "info": {
+                  "port": 8032,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              },
+              {
+                "name": "http-nginx-zone-sync",
+                "info": {
+                  "port": 9000,
+                  "protocol": "PROTOCOL_TCP",
+                  "same_as_port": {}
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

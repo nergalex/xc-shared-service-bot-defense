@@ -1,0 +1,107 @@
+{
+  "metadata": {
+    "name": "bot-defense-sse-dev",
+    "namespace": "{{ extra_volterra_namespace }}",
+    "labels": {},
+    "annotations": {},
+    "disable": false
+  },
+  "spec": {
+    "domains": [
+      "egress-bot-defense-infra.local"
+    ],
+    "http": {
+      "dns_volterra_managed": false,
+      "port": 80
+    },
+    "advertise_custom": {
+      "advertise_where": [
+        {
+          "virtual_site": {
+            "network": "SITE_NETWORK_SERVICE",
+            "virtual_site": {
+              "tenant": "cagip-efspvbvk",
+              "namespace": "shared",
+              "name": "alexis-cluster-a",
+              "kind": "virtual_site"
+            }
+          },
+          "use_default_port": {}
+        }
+      ]
+    },
+    "default_route_pools": [],
+    "routes": [
+      {
+        "simple_route": {
+          "http_method": "ANY",
+          "path": {
+            "prefix": "/"
+          },
+          "headers": [],
+          "incoming_port": {
+            "no_port_match": {}
+          },
+          "caching_inherit": {},
+          "origin_pools": [
+            {
+              "pool": {
+                "tenant": "cagip-efspvbvk",
+                "namespace": "bot-defense",
+                "name": "bot-infra-dev-api",
+                "kind": "origin_pool"
+              },
+              "weight": 1,
+              "priority": 1,
+              "endpoint_subsets": {}
+            }
+          ],
+          "auto_host_rewrite": {},
+          "query_params": {
+            "retain_all_params": {}
+          },
+          "uuid": "72456e7d-8010-42de-8b24-846efa6ceea6"
+        },
+        "route_state_enabled": {}
+      }
+    ],
+    "disable_caching": {},
+    "disable_waf": {},
+    "add_location": true,
+    "no_challenge": {},
+    "user_id_client_ip": {},
+    "disable_rate_limit": {},
+    "waf_exclusion_rules": [],
+    "waf_exclusion": {
+      "waf_exclusion_inline_rules": {
+        "rules": []
+      }
+    },
+    "data_guard_rules": [],
+    "blocked_clients": [],
+    "trusted_clients": [],
+    "ddos_mitigation_rules": [],
+    "l7_ddos_protection": {
+      "mitigation_block": {},
+      "default_rps_threshold": {},
+      "clientside_action_none": {},
+      "ddos_policy_none": {}
+    },
+    "no_service_policies": {},
+    "round_robin": {},
+    "disable_trust_client_ip_headers": {},
+    "disable_malicious_user_detection": {},
+    "disable_api_discovery": {},
+    "disable_bot_defense": {},
+    "default_sensitive_data_policy": {},
+    "disable_api_testing": {},
+    "disable_api_definition": {},
+    "disable_ip_reputation": {},
+    "disable_client_side_defense": {},
+    "graphql_rules": [],
+    "protected_cookies": [],
+    "system_default_timeouts": {},
+    "disable_threat_mesh": {},
+    "disable_malware_protection": {}
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "name": "shared-services-bot-defense",
+    "namespace": "{{ extra_volterra_namespace }}",
+    "labels": {
+      "owner": "{{ extra_owner_email.split('@')[0] }}",
+      "project": "cloudbuilder"
+    },
+    "description": "NGINX workshop",
+    "disable": false
+  },
+  "spec": {
+    "origin_servers": [
+      {
+        "k8s_service": {
+          "service_name": "connector-dev.{{ extra_namespace_shared_services }}",
+          "site_locator": {
+            "virtual_site": {
+              "tenant": "{{ extra_volterra.tenant.full }}",
+              "namespace": "shared",
+              "name": "shared-services-bot-defense"
+            }
+          },
+          "vk8s_networks": {}
+        },
+        "labels": {}
+      }
+    ],
+    "no_tls": {},
+    "port": 8000,
+    "health_check_port": 8081,
+    "healthcheck": [
+      {
+        "tenant": "{{ extra_volterra.tenant.full }}",
+        "namespace": "shared",
+        "name": "bot-defense-connector",
+        "kind": "healthcheck"
+      }
+    ],
+    "loadbalancer_algorithm": "LB_OVERRIDE",
+    "endpoint_selection": "LOCAL_PREFERRED",
+    "advanced_options": {
+      "connection_timeout": 5000,
+      "http_idle_timeout": 60000,
+      "circuit_breaker": {
+        "priority": "DEFAULT",
+        "connection_limit": 512,
+        "pending_requests": 512,
+        "retries": 3,
+        "max_requests": 512
+      },
+      "disable_outlier_detection": {},
+      "no_panic_threshold": {},
+      "disable_subsets": {},
+      "http1_config": {
+        "header_transformation": {
+          "preserve_case_header_transformation": {}
+        }
+      },
+      "disable_lb_source_ip_persistance": {},
+      "disable_proxy_protocol": {}
+    }
+  }
+}
